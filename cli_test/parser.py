@@ -233,8 +233,6 @@ def _parse_transcript_content(
             raise ValueError(
                 f"{path}:{line_number}: expected output does not follow any command"
             )
-        if not line.strip():
-            return
         if indent and line.startswith(indent):
             line = line[len(indent):]
         target = current.stdout_lines if stream == "stdout" else current.stderr_lines
@@ -261,8 +259,6 @@ def _parse_transcript_content(
             current = Example(path=path, cmd=cmd, cmd_start_line=line_number)
             indent = line[: len(line) - len(stripped)]
         elif current is not None:
-            if not line.strip():
-                continue
             if indent and line.startswith(indent):
                 line = line[len(indent):]
             current.stdout_lines.append((line_number, line))

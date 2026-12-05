@@ -279,6 +279,72 @@ def test_md_transcript_out_then_err_options(tmp_path):
     assert examples[0].stderr == "to stderr"
 
 
+def test_md_transcript_blank_lines_in_output(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stdout.write('a\\n\\nb\\n')\"\n"
+        "a\n"
+        "\n"
+        "b\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].stdout == "a\n\nb"
+
+    cfg = merge_config(default_config(), examples[0].config)
+    assert cli_module.run_example(examples[0], cfg)["ok"] is True
+
+
+def test_md_transcript_blank_line_between_commands(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test -->\n"
+        "```console\n"
+        "$ echo a\n"
+        "a\n"
+        "\n"
+        "$ echo b\n"
+        "b\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 2
+    assert examples[0].stdout == "a\n"
+    assert examples[1].stdout == "b"
+
+    for example in examples:
+        cfg = merge_config(default_config(), example.config)
+        assert cli_module.run_example(example, cfg)["ok"] is True
+
+
+def test_md_transcript_blank_line_in_out_region(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test out=3 -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stdout.write('a\\n\\nb\\n')\"\n"
+        "a\n"
+        "\n"
+        "b\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].stdout == "a\n\nb"
+
+
 def test_md_transcript_out_option_outside_block_raises(tmp_path):
     path = tmp_path / "doc.md"
     path.write_text("<!-- cli-test out=9 -->\n```console\n$ echo hi\n```\n", encoding="utf-8")

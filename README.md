@@ -234,7 +234,8 @@ override (`timeout=10s`, `seq=1`, ...):
 ````
 
 Comparison ignores trailing newlines, since blocks cannot express them;
-provide a custom `cmp=...` option for full control. See
+blank lines inside the expected output are preserved. Provide a custom
+`cmp=...` option for full control. See
 [examples/demo.md](examples/demo.md) and [examples/demo.adoc](examples/demo.adoc).
 
 Expected output that itself starts with `$ ` would be mistaken for a new
