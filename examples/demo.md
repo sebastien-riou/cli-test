@@ -30,6 +30,39 @@ this example is hidden in an HTML comment
 cli-test-end
 -->
 
+## Transcript blocks
+
+A comment line `<!-- cli-test -->` anchors the next code block: lines
+starting with `$ ` are commands, the lines after each command are the
+expected output. No markers are needed, and the block renders as a normal
+console transcript:
+
+<!-- cli-test -->
+```console
+$ python -c "import sys; sys.stdout.write('hello from a transcript block')"
+hello from a transcript block
+```
+
+Options go in the anchor comment as `key=value` pairs; `ret` sets the
+expected return code, any other key is a `cli-test-cfg`-style override:
+
+<!-- cli-test ret=2 -->
+```console
+$ python -c "import sys; sys.exit(2)"
+```
+
+Expected output that itself starts with `$ ` is handled with the `out`
+anchor option: `out=N` means the expected stdout starts N lines below the
+anchor (the fence line counts) and runs to the end of the block, so it is
+not mistaken for a new command:
+
+<!-- cli-test out=3 -->
+```console
+$ python -c "import sys; sys.stdout.write('$ generated-line\nplain')"
+$ generated-line
+plain
+```
+
 ## Return code
 
 `cli-test-ret` accepts a non-zero exit. Without it, the return code must

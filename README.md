@@ -186,9 +186,11 @@ If `seq=1`, examples run sequentially. If `seq=0`, they may run concurrently.
 ## Quick start
 
 A minimal demo file is available at [examples/demo.txt](examples/demo.txt).
-A Markdown variant showing how examples can be embedded in documentation
-(both visible in fenced blocks and hidden in HTML comments) is available at
-[examples/demo.md](examples/demo.md).
+Examples embedded in documentation are shown in the Markdown variant
+([examples/demo.md](examples/demo.md), with markers both visible in fenced
+blocks and hidden in HTML comments) and in the AsciiDoc variant
+([examples/demo.adoc](examples/demo.adoc), with markers hidden in `//`
+line comments).
 
 Run it directly with:
 
@@ -197,6 +199,57 @@ pipenv run python -m cli_test examples/demo.txt
 ```
 
 This parses the file, executes the command, compares the output against the expected result, and prints a pass/fail summary.
+
+## Markdown and AsciiDoc transcripts
+
+In `.md` and `.adoc`/`.asciidoc` files, a comment line anchors the next code
+or listing block as a checked transcript: lines starting with `$ ` are
+commands, and the lines after each command are its expected output. No
+`cli-test-` markers are needed, and the block renders as a normal console
+transcript:
+
+````markdown
+<!-- cli-test -->
+```console
+$ mytool --version
+mytool 1.2.3
+```
+````
+
+````asciidoc
+// cli-test
+[source,console]
+----
+$ mytool --version
+mytool 1.2.3
+----
+````
+
+Options are attached to the anchor comment as `key=value` pairs; `ret` sets
+the expected return code (default 0), any other key is a `cli-test-cfg`
+override (`timeout=10s`, `seq=1`, ...):
+
+````markdown
+<!-- cli-test ret=2 timeout=10s -->
+````
+
+Comparison ignores trailing newlines, since blocks cannot express them;
+provide a custom `cmp=...` option for full control. See
+[examples/demo.md](examples/demo.md) and [examples/demo.adoc](examples/demo.adoc).
+
+Expected output that itself starts with `$ ` would be mistaken for a new
+command. The anchor options `out=N` and `err=N` handle this: from the line
+N lines below the anchor (counting every line between the anchor and the
+block) to the end of the block, every line is expected stdout (resp.
+stderr) of the last command, including lines starting with `$ `:
+
+````markdown
+<!-- cli-test out=3 -->
+```console
+$ mytool gen
+$ this line is output, not a command
+```
+````
 
 ## Sphinx integration
 

@@ -154,6 +154,155 @@ def test_examples_demo_md():
     assert cli_module.main([str(path)]) == 0
 
 
+def test_examples_demo_adoc():
+    path = Path(__file__).resolve().parent.parent / "examples" / "demo.adoc"
+
+    assert cli_module.main([str(path)]) == 0
+
+
+def test_md_transcript_block(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "# doc\n"
+        "\n"
+        "<!-- cli-test ret=2 -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.exit(2)\"\n"
+        "```\n"
+        "\n"
+        "<!-- cli-test -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stdout.write('out')\"\n"
+        "out\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 2
+    assert examples[0].cmd == 'python -c "import sys; sys.exit(2)"'
+    assert examples[0].code == "2"
+    assert examples[0].stdout == ""
+    assert examples[1].cmd == 'python -c "import sys; sys.stdout.write(\'out\')"'
+    assert examples[1].stdout == "out"
+
+    for example in examples:
+        cfg = merge_config(default_config(), example.config)
+        assert cli_module.run_example(example, cfg)["ok"] is True
+
+
+def test_adoc_transcript_block(tmp_path):
+    path = tmp_path / "doc.adoc"
+    path.write_text(
+        "= doc\n"
+        "\n"
+        "// cli-test\n"
+        "[source,console]\n"
+        "----\n"
+        "$ echo hi\n"
+        "hi\n"
+        "----\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].cmd == "echo hi"
+    assert examples[0].stdout == "hi"
+
+    cfg = merge_config(default_config(), examples[0].config)
+    assert cli_module.run_example(examples[0], cfg)["ok"] is True
+
+
+def test_md_transcript_out_option(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test out=3 -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stdout.write('$ hello\\nplain')\"\n"
+        "$ hello\n"
+        "plain\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].cmd == "python -c \"import sys; sys.stdout.write('$ hello\\nplain')\""
+    assert examples[0].stdout == "$ hello\nplain"
+    assert examples[0].stderr == ""
+
+    cfg = merge_config(default_config(), examples[0].config)
+    assert cli_module.run_example(examples[0], cfg)["ok"] is True
+
+
+def test_md_transcript_err_option(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test err=3 -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stderr.write('$ diag\\n')\"\n"
+        "$ diag\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].stdout == ""
+    assert examples[0].stderr == "$ diag"
+
+    cfg = merge_config(default_config(), examples[0].config)
+    assert cli_module.run_example(examples[0], cfg)["ok"] is True
+
+
+def test_md_transcript_out_then_err_options(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text(
+        "<!-- cli-test out=3 err=4 -->\n"
+        "```console\n"
+        "$ python -c \"import sys; sys.stdout.write('$ to stdout\\n'); sys.stderr.write('to stderr\\n')\"\n"
+        "$ to stdout\n"
+        "to stderr\n"
+        "```\n",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].stdout == "$ to stdout"
+    assert examples[0].stderr == "to stderr"
+
+
+def test_md_transcript_out_option_outside_block_raises(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text("<!-- cli-test out=9 -->\n```console\n$ echo hi\n```\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="out=9 points outside the transcript block"):
+        parse_file(path)
+
+
+def test_md_transcript_out_option_before_command_raises(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text("<!-- cli-test out=1 -->\n```console\n$ echo hi\nhi\n```\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="does not follow any command"):
+        parse_file(path)
+
+
+def test_transcript_anchor_without_block_raises(tmp_path):
+    path = tmp_path / "doc.md"
+    path.write_text("<!-- cli-test -->\n\nsome prose\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="not followed by a code or listing block"):
+        parse_file(path)
+
+
 def _get_file_based_test_cases():
     """Discover all test cases from inputs/outputs directories."""
     inputs_dir = Path(__file__).parent / "inputs"

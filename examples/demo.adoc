@@ -1,0 +1,77 @@
+= cli-test AsciiDoc example
+
+This file shows how cli-test examples look inside an AsciiDoc document.
+
+== A visible example
+
+The markers live inside a listing block, so readers see them exactly as
+cli-test runs them:
+
+----
+cli-test-cmd
+python -c "import sys; sys.stdout.write('hello from asciidoc')"
+cli-test-out
+hello from asciidoc
+cli-test-end
+----
+
+== An invisible example
+
+AsciiDoc line comments (`//`) hide the markers from the rendered document,
+but cli-test still finds and runs them:
+
+// cli-test-cmd
+// python -c "import sys; sys.stdout.write('this example is hidden in an AsciiDoc comment')"
+// cli-test-cfg
+//     seq=1
+// cli-test-out
+// this example is hidden in an AsciiDoc comment
+// cli-test-end
+
+== Transcript blocks
+
+A comment line `// cli-test` anchors the next listing block: lines starting
+with `$ ` are commands, the lines after each command are the expected
+output. No markers are needed, and the block renders as a normal console
+transcript:
+
+// cli-test
+[source,console]
+----
+$ python -c "import sys; sys.stdout.write('hello from a transcript block')"
+hello from a transcript block
+----
+
+Options go in the anchor comment as `key=value` pairs; `ret` sets the
+expected return code, any other key is a `cli-test-cfg`-style override:
+
+// cli-test ret=2
+----
+$ python -c "import sys; sys.exit(2)"
+----
+
+Expected output that itself starts with `$ ` is handled with the `out`
+anchor option: `out=N` means the expected stdout starts N lines below the
+anchor (every line between the anchor and the block counts) and runs to
+the end of the block, so it is not mistaken for a new command:
+
+// cli-test out=4
+[source,console]
+----
+$ python -c "import sys; sys.stdout.write('$ generated-line\nplain')"
+$ generated-line
+plain
+----
+
+== Return code
+
+`cli-test-ret` accepts a non-zero exit. Without it, the return code must
+be 0:
+
+----
+cli-test-cmd
+python -c "import sys; sys.exit(2)"
+cli-test-ret
+2
+cli-test-end
+----
