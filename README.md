@@ -1,6 +1,25 @@
 # cli-test
 Test CLI programs as you document them (doctest for CLI)
 
+## Installation
+
+Install the `cli-test` command globally with [pipx](https://pipx.pypa.io/):
+
+````
+pipx install git+https://github.com/sebastien-riou/cli-test.git
+````
+
+Or from a local checkout of this repository:
+
+````
+pipx install .
+````
+
+This installs an isolated virtual environment and exposes the `cli-test`
+command on your `PATH`. Python 3.9+ is required; no other dependencies.
+The `cli_test` module can also be used as a library or run with
+`python -m cli_test`.
+
 ## Concept
 cli-test is a CLI tool which checks examples embedded within text files (source files, documentation files...).
 It is loosely inspired by [doctest](https://docs.python.org/3/library/doctest.html) and [Sphinx doctest extension](https://github.com/sphinx-doc/sphinx/blob/master/sphinx/ext/doctest.py).
