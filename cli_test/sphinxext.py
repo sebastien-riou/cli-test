@@ -36,10 +36,14 @@ Run the examples during the documentation build::
 
     sphinx-build -b cli-test docs docs/_build/clitest
 
-Failures are reported as build errors, so ``sphinx-build -W -b cli-test``
-fails the build on any mismatch. Examples run with the Sphinx project
-directory (``confdir``) as working directory; a relative ``run-dir`` in
-``cfg`` is resolved against the Sphinx project directory.
+By default the examples are also checked on every build, including plain
+``sphinx-build -M html``: failures are reported as build errors and the build
+exits non-zero. Set ``cli_test_check_on_build = False`` in ``conf.py`` to
+check them only with the dedicated ``cli-test`` builder. With
+``sphinx-build -W -b cli-test`` a mismatch fails the build as a warning.
+Examples run with the Sphinx project directory as working directory; a
+relative ``run-dir`` in ``cfg`` is resolved against the Sphinx project
+directory.
 
 Comparison is byte-for-byte like the cli-test CLI, except that trailing
 newlines are ignored on both sides (directive content cannot express a
@@ -71,6 +75,52 @@ def _env_data(env: Any) -> Dict[str, List[Dict[str, Any]]]:
     if not hasattr(env, "cli_test_examples"):
         env.cli_test_examples = {}
     return env.cli_test_examples
+
+
+def _execute(env: Any, record: Dict[str, Any], index: int) -> Dict[str, Any]:
+    example = Example(
+        cmd=record["cmd"],
+        stdout=record["stdout"],
+        stderr=record["stderr"],
+        config=record["config"],
+        path=Path(record["source"]),
+        index=index,
+    )
+    cfg = default_config()
+    if cfg.run_dir is None:
+        cfg.run_dir = env.srcdir
+    if "cmp" not in example.config:
+        cfg.cmp = str(Path(__file__).with_name("_sphinx_compare.py"))
+    cfg = merge_config(cfg, example.config)
+    if cfg.run_dir and not os.path.isabs(cfg.run_dir):
+        cfg.run_dir = str(Path(env.srcdir) / cfg.run_dir)
+    return run_example(example, cfg)
+
+
+def _report_failure(
+    docname: str, record: Dict[str, Any], index: int, result: Dict[str, Any]
+) -> None:
+    stream, expected, actual, location = result["failed"]
+    if stream == "timeout":
+        logger.error(
+            "%s:%s: cli-test example %d timed out",
+            docname,
+            record["line"],
+            index,
+        )
+    else:
+        logger.error(
+            "%s:%s: cli-test example %d mismatch on %s at line %d, column %d; "
+            "expected %r, got %r",
+            docname,
+            record["line"],
+            index,
+            stream,
+            location["line"],
+            location["column"],
+            expected,
+            actual,
+        )
 
 
 class CliTestDirective(SphinxDirective):
@@ -134,48 +184,12 @@ class CliTestBuilder(Builder):
 
     def write_doc(self, docname: str, doctree: nodes.document) -> None:
         for index, record in enumerate(_env_data(self.env).get(docname, []), start=1):
-            example = Example(
-                cmd=record["cmd"],
-                stdout=record["stdout"],
-                stderr=record["stderr"],
-                config=record["config"],
-                path=Path(record["source"]),
-                index=index,
-            )
-            cfg = default_config()
-            if cfg.run_dir is None:
-                cfg.run_dir = self.env.srcdir
-            if "cmp" not in example.config:
-                cfg.cmp = str(Path(__file__).with_name("_sphinx_compare.py"))
-            cfg = merge_config(cfg, example.config)
-            if cfg.run_dir and not os.path.isabs(cfg.run_dir):
-                cfg.run_dir = str(Path(self.env.srcdir) / cfg.run_dir)
-            result = run_example(example, cfg)
+            result = _execute(self.env, record, index)
             if result["ok"]:
                 self.passed += 1
-                continue
-            self.failed += 1
-            stream, expected, actual, location = result["failed"]
-            if stream == "timeout":
-                logger.error(
-                    "%s:%s: cli-test example %d timed out",
-                    docname,
-                    record["line"],
-                    index,
-                )
             else:
-                logger.error(
-                    "%s:%s: cli-test example %d mismatch on %s at line %d, column %d; "
-                    "expected %r, got %r",
-                    docname,
-                    record["line"],
-                    index,
-                    stream,
-                    location["line"],
-                    location["column"],
-                    expected,
-                    actual,
-                )
+                self.failed += 1
+                _report_failure(docname, record, index, result)
 
     def finish(self) -> None:
         logger.info(
@@ -190,12 +204,46 @@ def _purge_doc(app: Sphinx, env: Any, docname: str) -> None:
     _env_data(env).pop(docname, None)
 
 
+def _check_on_build(app: Sphinx, exception: Exception | None) -> None:
+    """Run every registered example unless the dedicated builder did already.
+
+    Makes plain builds such as ``sphinx-build -M html`` check the documented
+    examples. Failures are reported as build errors and make the build exit
+    non-zero.
+    """
+    if exception is not None:
+        return
+    if app.builder.name == "cli-test":
+        return
+    if not app.config.cli_test_check_on_build:
+        return
+    passed = failed = 0
+    for docname, records in _env_data(app.env).items():
+        for index, record in enumerate(records, start=1):
+            result = _execute(app.env, record, index)
+            if result["ok"]:
+                passed += 1
+            else:
+                failed += 1
+                _report_failure(docname, record, index, result)
+    logger.info(
+        "cli-test: %d example(s), %d passed, %d failed",
+        passed + failed,
+        passed,
+        failed,
+    )
+    if failed:
+        app.statuscode = 1
+
+
 def setup(app: Sphinx) -> Dict[str, Any]:
     app.add_directive("cli-test", CliTestDirective, override=True)
     app.add_builder(CliTestBuilder)
+    app.add_config_value("cli_test_check_on_build", True, "env", bool)
     app.connect("env-purge-doc", _purge_doc)
+    app.connect("build-finished", _check_on_build)
     return {
-        "version": "0.1",
+        "version": "0.2",
         "parallel_read_safe": False,
         "parallel_write_safe": False,
     }

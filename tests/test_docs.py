@@ -32,10 +32,18 @@ def test_docs_examples_html_build(tmp_path):
     app, warnings = _build("html", DOCS, tmp_path)
 
     assert "ERROR" not in warnings.getvalue()
+    assert app.statuscode == 0
     assert (tmp_path / "out" / "index.html").is_file()
 
 
-def test_builder_detects_mismatch(tmp_path):
+def test_html_build_fails_on_mismatch(tmp_path):
+    app, warnings = _build("html", _mismatch_project(tmp_path), tmp_path)
+
+    assert app.statuscode == 1
+    assert "cli-test example 1 mismatch on stdout" in warnings.getvalue()
+
+
+def _mismatch_project(tmp_path: Path) -> Path:
     srcdir = tmp_path / "project"
     srcdir.mkdir()
     (srcdir / "conf.py").write_text(
@@ -54,8 +62,11 @@ def test_builder_detects_mismatch(tmp_path):
         "   wrong output\n",
         encoding="utf-8",
     )
+    return srcdir
 
-    app, warnings = _build("cli-test", srcdir, tmp_path)
+
+def test_builder_detects_mismatch(tmp_path):
+    app, warnings = _build("cli-test", _mismatch_project(tmp_path), tmp_path)
 
     assert app.builder.failed == 1
     assert app.builder.passed == 0

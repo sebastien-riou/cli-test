@@ -5,8 +5,9 @@ Test CLI programs as you document them (doctest for CLI).
 
 Every example on this page is written once, with the ``cli-test`` directive.
 The directive renders the console block you see below — no ``cli-test-``
-markers appear in the documentation — and registers the command so the
-``cli-test`` builder executes it when the docs are built::
+markers appear in the documentation — and registers the command so it is
+executed on every documentation build, including a plain ``make html``.
+The dedicated builder can also be run on its own::
 
     sphinx-build -b cli-test docs docs/_build/clitest
 

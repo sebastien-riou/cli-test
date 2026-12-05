@@ -216,14 +216,17 @@ Options:
 - `cfg`: per-example overrides, one `key=value` per line, continuation lines indented
 - `hide-output`: render only the command line
 
-Run the examples with the `cli-test` builder:
+The examples are checked on every build, including a plain `make html`:
+failures are reported as build errors and the build exits non-zero.
+Set `cli_test_check_on_build = False` in `conf.py` to check them only with
+the dedicated `cli-test` builder:
 
 ````
 sphinx-build -b cli-test docs docs/_build/clitest
 ````
 
-Failures are reported as build errors, so `sphinx-build -W -b cli-test` fails
-on any mismatch. Examples run with the Sphinx project directory as working
+(Note: this differs from `sphinx.ext.doctest`, whose doctests only run with
+`-b doctest`.) Examples run with the Sphinx project directory as working
 directory (a relative `run-dir` in `cfg` is resolved against it). Comparison
 is byte-for-byte like the CLI, except that trailing newlines are ignored on
 both sides, since directive content cannot express them.
