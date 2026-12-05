@@ -43,6 +43,29 @@ def test_html_build_fails_on_mismatch(tmp_path):
     assert "cli-test example 1 mismatch on stdout" in warnings.getvalue()
 
 
+def test_missing_command_is_a_normal_failure(tmp_path):
+    srcdir = _mismatch_project(tmp_path)
+    (srcdir / "index.rst").write_text(
+        "demo\n"
+        "====\n"
+        "\n"
+        ".. cli-test:: this-command-does-not-exist\n"
+        "\n"
+        "   nothing\n",
+        encoding="utf-8",
+    )
+
+    app, warnings = _build("html", srcdir, tmp_path)
+
+    assert app.statuscode == 1
+    assert "command not found" in warnings.getvalue()
+
+    app, warnings = _build("cli-test", srcdir, tmp_path)
+
+    assert app.builder.failed == 1
+    assert "command not found" in warnings.getvalue()
+
+
 def _mismatch_project(tmp_path: Path) -> Path:
     srcdir = tmp_path / "project"
     srcdir.mkdir()

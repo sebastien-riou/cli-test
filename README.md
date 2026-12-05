@@ -234,6 +234,20 @@ both sides, since directive content cannot express them.
 See [docs/index.rst](docs/index.rst) for a working example page which is
 itself tested by the suite.
 
+## Versioning
+
+The package version is derived from git tags (via
+[hatch-vcs](https://github.com/ofek/hatch-vcs)). To release a version, commit
+your changes, tag the commit, then build or install:
+
+````
+git tag v0.1.0
+pipx install .
+````
+
+Builds from a tagged, clean checkout use the tag as the version; builds from
+untagged commits get a `dev` version instead.
+
 ## How to launch tests
 ````
 PYTHONPATH=. pipenv run pytest

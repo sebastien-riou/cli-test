@@ -94,12 +94,33 @@ def _execute(env: Any, record: Dict[str, Any], index: int) -> Dict[str, Any]:
     cfg = merge_config(cfg, example.config)
     if cfg.run_dir and not os.path.isabs(cfg.run_dir):
         cfg.run_dir = str(Path(env.srcdir) / cfg.run_dir)
-    return run_example(example, cfg)
+    try:
+        return run_example(example, cfg)
+    except FileNotFoundError as err:
+        # a missing command (or setup command) is an example failure,
+        # not a build crash
+        return {
+            "ok": False,
+            "stdout": b"",
+            "stderr": b"",
+            "failed": ("command-not-found", b"", b"", {"line": 1, "column": 1}),
+            "error": str(err),
+            "example": example,
+        }
 
 
 def _report_failure(
     docname: str, record: Dict[str, Any], index: int, result: Dict[str, Any]
 ) -> None:
+    if "error" in result:
+        logger.error(
+            "%s:%s: cli-test example %d: command not found: %s",
+            docname,
+            record["line"],
+            index,
+            result["error"],
+        )
+        return
     stream, expected, actual, location = result["failed"]
     if stream == "timeout":
         logger.error(

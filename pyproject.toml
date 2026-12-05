@@ -1,10 +1,10 @@
 [build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
 
 [project]
 name = "cli-test"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Test CLI programs as you document them (doctest for CLI)"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -13,5 +13,15 @@ license = { text = "Apache-2.0" }
 [project.scripts]
 cli-test = "cli_test.cli:main"
 
-[tool.setuptools]
+[tool.hatch.version]
+source = "vcs"
+
+# keep PEP 440 clean for builds from a dirty working tree (e.g. pipx install .)
+[tool.hatch.version.raw-options]
+local_scheme = "no-local-version"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "cli_test/_version.py"
+
+[tool.hatch.build.targets.wheel]
 packages = ["cli_test"]
