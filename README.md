@@ -170,4 +170,7 @@ pipenv run python -m cli_test examples/demo.txt
 
 This parses the file, executes the command, compares the output against the expected result, and prints a pass/fail summary.
 
-
+## How to launch tests
+````
+PYTHONPATH=. pipenv run pytest
+````
