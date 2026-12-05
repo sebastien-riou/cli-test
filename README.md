@@ -302,12 +302,18 @@ itself tested by the suite.
 
 The package version is derived from git tags (via
 [hatch-vcs](https://github.com/ofek/hatch-vcs)). To release a version, commit
-your changes, tag the commit, then build or install:
+your changes, tag the commit, and push the tag:
 
 ````
 git tag v0.1.0
-pipx install .
+git push origin v0.1.0
 ````
+
+Pushing a `v*` tag triggers the GitHub Actions workflow
+[.github/workflows/workflow.yml](.github/workflows/workflow.yml), which runs
+the test suite, builds the sdist and wheel, and publishes them to PyPI
+(project `doc-cli-test`) via Trusted Publishing — no API token is stored in
+the repository.
 
 Builds from a tagged, clean checkout use the tag as the version; builds from
 untagged commits get a `dev` version instead.
