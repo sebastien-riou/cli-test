@@ -165,7 +165,9 @@ def parse_file(path: Path | str) -> List[Example]:
                     current.stderr_lines = sections.get("stderr", [])
                     current.code_lines = sections.get("code", [])
                     current.cmd = _normalize_block(sections.get("cmd", []), block_prefix, content_indent)
-                    current.config = _parse_cfg_block(sections.get("cfg", []))
+                    current.config = _parse_cfg_block(
+                        _normalize_block(sections.get("cfg", []), block_prefix, content_indent).splitlines()
+                    )
                     current.stdout = _normalize_block(sections.get("stdout", []), block_prefix, content_indent)
                     current.stderr = _normalize_block(sections.get("stderr", []), block_prefix, content_indent)
                     current.code = _normalize_block(sections.get("code", []), block_prefix, content_indent)
@@ -189,7 +191,9 @@ def parse_file(path: Path | str) -> List[Example]:
         current.stderr_lines = sections.get("stderr", [])
         current.code_lines = sections.get("code", [])
         current.cmd = _normalize_block(sections.get("cmd", []), block_prefix, content_indent)
-        current.config = _parse_cfg_block(sections.get("cfg", []))
+        current.config = _parse_cfg_block(
+            _normalize_block(sections.get("cfg", []), block_prefix, content_indent).splitlines()
+        )
         current.stdout = _normalize_block(sections.get("stdout", []), block_prefix, content_indent)
         current.stderr = _normalize_block(sections.get("stderr", []), block_prefix, content_indent)
         current.code = _normalize_block(sections.get("code", []), block_prefix, content_indent)

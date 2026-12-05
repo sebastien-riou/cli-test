@@ -97,6 +97,28 @@ cli-test-end
     assert examples[0].code == "3"
 
 
+def test_parse_comment_indented_cfg(tmp_path):
+    path = tmp_path / "sample.txt"
+    path.write_text(
+        """// cli-test-cmd
+// echo ' he'
+// cli-test-cfg
+// timeout=10s
+// cli-test-out
+// he
+// cli-test-end
+""",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].cmd == "echo ' he'"
+    assert examples[0].stdout == "he"
+    assert examples[0].config == {"timeout": "10s"}
+
+
 def _cli_run_example(tmp_path, text):
     path = tmp_path / "sample.txt"
     path.write_text(text, encoding="utf-8")
