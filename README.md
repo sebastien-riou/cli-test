@@ -170,6 +170,48 @@ pipenv run python -m cli_test examples/demo.txt
 
 This parses the file, executes the command, compares the output against the expected result, and prints a pass/fail summary.
 
+## Sphinx integration
+
+The `cli-test` Sphinx extension (`cli_test.sphinxext`) lets you document a
+command once: a directive renders a clean console block in the documentation
+(no `cli-test-` markers are visible) and registers the example so it is
+executed when the docs are built.
+
+Enable it in `docs/conf.py`:
+
+````python
+extensions = ["cli_test.sphinxext"]
+````
+
+Then write examples like this:
+
+````rst
+.. cli-test:: python -c "print(2 + 2)"
+
+   4
+````
+
+Options:
+
+- `stderr`: expected output on `stderr` (tested but not rendered)
+- `cfg`: per-example overrides, one `key=value` per line, continuation lines indented
+- `hide-output`: render only the command line
+
+Run the examples with the `cli-test` builder:
+
+````
+sphinx-build -b cli-test docs docs/_build/clitest
+````
+
+Failures are reported as build errors, so `sphinx-build -W -b cli-test` fails
+on any mismatch. Examples run with the Sphinx project directory as working
+directory (a relative `run-dir` in `cfg` is resolved against it). Comparison
+is byte-for-byte like the CLI, except that trailing newlines are ignored on
+both sides, since directive content cannot express them.
+
+See [docs/index.rst](docs/index.rst) for a working example page which is
+itself tested by the suite.
+
 ## How to launch tests
 ````
 PYTHONPATH=. pipenv run pytest

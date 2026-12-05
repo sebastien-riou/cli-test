@@ -1,0 +1,62 @@
+import io
+from pathlib import Path
+
+from sphinx.application import Sphinx
+
+REPO = Path(__file__).resolve().parent.parent
+DOCS = REPO / "docs"
+
+
+def _build(buildername: str, srcdir: Path, outdir: Path):
+    warnings = io.StringIO()
+    app = Sphinx(
+        srcdir=str(srcdir),
+        confdir=str(srcdir),
+        outdir=str(outdir / "out"),
+        doctreedir=str(outdir / "doctrees"),
+        buildername=buildername,
+        warning=warnings,
+    )
+    app.build()
+    return app, warnings
+
+
+def test_docs_examples_pass(tmp_path):
+    app, warnings = _build("cli-test", DOCS, tmp_path)
+
+    assert app.builder.failed == 0, warnings.getvalue()
+    assert app.builder.passed > 0, warnings.getvalue()
+
+
+def test_docs_examples_html_build(tmp_path):
+    app, warnings = _build("html", DOCS, tmp_path)
+
+    assert "ERROR" not in warnings.getvalue()
+    assert (tmp_path / "out" / "index.html").is_file()
+
+
+def test_builder_detects_mismatch(tmp_path):
+    srcdir = tmp_path / "project"
+    srcdir.mkdir()
+    (srcdir / "conf.py").write_text(
+        "import sys\n"
+        "sys.path.insert(0, %r)\n"
+        "extensions = ['cli_test.sphinxext']\n"
+        "project = 'mismatch-demo'\n" % str(REPO),
+        encoding="utf-8",
+    )
+    (srcdir / "index.rst").write_text(
+        "demo\n"
+        "====\n"
+        "\n"
+        '.. cli-test:: python -c "print(\'hello\')"\n'
+        "\n"
+        "   wrong output\n",
+        encoding="utf-8",
+    )
+
+    app, warnings = _build("cli-test", srcdir, tmp_path)
+
+    assert app.builder.failed == 1
+    assert app.builder.passed == 0
+    assert "cli-test example 1 mismatch on stdout" in warnings.getvalue()

@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from cli_test.cli import main
+from cli_test.config import Config
 from cli_test.parser import parse_file
 from cli_test.runner import run_example
 
@@ -63,6 +64,18 @@ def test_run_example_reports_location_on_mismatch(tmp_path):
     assert "location" in result
     assert result["location"]["line"] >= 1
     assert result["location"]["column"] >= 1
+
+
+def test_apply_override_accepts_hyphenated_key(tmp_path):
+    cfg = Config().apply_override({"run-dir": str(tmp_path)})
+
+    assert cfg.run_dir == str(tmp_path)
+
+
+def test_apply_override_accepts_underscore_key(tmp_path):
+    cfg = Config().apply_override({"run_dir": str(tmp_path)})
+
+    assert cfg.run_dir == str(tmp_path)
 
 
 def _get_file_based_test_cases():

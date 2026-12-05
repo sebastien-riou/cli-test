@@ -23,9 +23,10 @@ class Config:
 
     def apply_override(self, overrides: Dict[str, object]) -> "Config":
         merged = Config(**self.__dict__)
-        for key, value in overrides.items():
+        for raw_key, value in overrides.items():
+            key = raw_key.replace("-", "_")
             if key not in merged.__dict__:
-                raise ValueError(f"Unknown config key: {key}")
+                raise ValueError(f"Unknown config key: {raw_key}")
             if key in {"timeout", "seq", "reuse", "hexdump"}:
                 setattr(merged, key, _coerce_int(value))
             elif key == "path":
