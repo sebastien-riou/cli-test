@@ -167,6 +167,19 @@ def run_example(example, cfg: Config) -> Dict[str, Any]:
             offset = _first_mismatch(expected_stderr, stderr)
             start_line = example.stderr_start_line or 1
             failed = ("stderr", expected_stderr, stderr, _byte_position(expected_stderr, offset if offset >= 0 else 0, start_line=start_line))
+
+        try:
+            expected_code = int(example.code.strip()) if example.code else 0
+        except ValueError:
+            raise ValueError(f"invalid expected return code: {example.code.strip()!r}")
+        if result.returncode != expected_code:
+            ok = False
+            failed = (
+                "returncode",
+                str(expected_code).encode("utf-8"),
+                str(result.returncode).encode("utf-8"),
+                {"line": example.code_start_line or 1, "column": 1},
+            )
         return {
             "ok": ok,
             "stdout": stdout,
@@ -246,9 +259,13 @@ def main(argv: Optional[List[str]] = None) -> int:
                 failed += 1
                 stream, expected, actual, location = result["failed"]
                 print(f"FAIL: {path} example {example.index} {stream}")
-                print(f"  mismatch at line {location['line']}, column {location['column']}")
-                print(f"  expected: {expected!r}")
-                print(f"  actual:   {actual!r}")
+                if stream == "returncode":
+                    print(f"  expected return code: {expected.decode()}")
+                    print(f"  actual return code:   {actual.decode()}")
+                else:
+                    print(f"  mismatch at line {location['line']}, column {location['column']}")
+                    print(f"  expected: {expected!r}")
+                    print(f"  actual:   {actual!r}")
 
     print(f"{len(files)} files, {total_examples} examples, {passed} passed, {timed_out} timeout, {failed} failed")
     return 0 if failed == 0 and timed_out == 0 else 1

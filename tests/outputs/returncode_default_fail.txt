@@ -1,0 +1,3 @@
+  expected return code: 0
+  actual return code:   1
+1 files, 1 examples, 0 passed, 0 timeout, 1 failed

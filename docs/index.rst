@@ -56,9 +56,12 @@ Dogfooding
 
 The documentation is itself tested with cli-test: the command below runs
 ``cli-test`` on the project's own demo file, which contains a deliberately
-failing example, so the output includes a failure diagnostic.
+failing example, so the output includes a failure diagnostic and the exit
+code is 1. The ``ret`` option checks a specific return code; without it,
+the return code must be 0.
 
 .. cli-test:: python -m cli_test examples/demo.txt
+   :ret: 1
    :cfg: run-dir=..
          env=PYTHONPATH=.
          seq=1

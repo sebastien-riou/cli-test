@@ -11,6 +11,7 @@ MARKERS = (
     "cli-test-cfg",
     "cli-test-out",
     "cli-test-err",
+    "cli-test-ret",
     "cli-test-end",
 )
 
@@ -20,6 +21,7 @@ class Example:
     cmd: str = ""
     stdout: str = ""
     stderr: str = ""
+    code: str = ""
     config: Dict[str, object] = field(default_factory=dict)
     path: Optional[Path] = None
     index: int = 0
@@ -28,9 +30,11 @@ class Example:
     cmd_start_line: int = 0
     stdout_start_line: int = 0
     stderr_start_line: int = 0
+    code_start_line: int = 0
     cmd_lines: List[str] = field(default_factory=list)
     stdout_lines: List[str] = field(default_factory=list)
     stderr_lines: List[str] = field(default_factory=list)
+    code_lines: List[str] = field(default_factory=list)
 
 
 def _match_marker(line: str) -> Optional[Tuple[str, str]]:
@@ -145,6 +149,12 @@ def parse_file(path: Path | str) -> List[Example]:
                 sections.setdefault("stderr", [])
                 continue
 
+            if marker == "cli-test-ret":
+                current_section = "code"
+                current.code_start_line = line_number + 1
+                sections.setdefault("code", [])
+                continue
+
             if marker == "cli-test-end":
                 if current is not None:
                     content_indent = _compute_content_indent(sections.get("cmd", []), block_prefix)
@@ -153,10 +163,12 @@ def parse_file(path: Path | str) -> List[Example]:
                     current.cmd_lines = sections.get("cmd", [])
                     current.stdout_lines = sections.get("stdout", [])
                     current.stderr_lines = sections.get("stderr", [])
+                    current.code_lines = sections.get("code", [])
                     current.cmd = _normalize_block(sections.get("cmd", []), block_prefix, content_indent)
                     current.config = _parse_cfg_block(sections.get("cfg", []))
                     current.stdout = _normalize_block(sections.get("stdout", []), block_prefix, content_indent)
                     current.stderr = _normalize_block(sections.get("stderr", []), block_prefix, content_indent)
+                    current.code = _normalize_block(sections.get("code", []), block_prefix, content_indent)
                     examples.append(current)
                 current = None
                 current_section = None
@@ -175,10 +187,12 @@ def parse_file(path: Path | str) -> List[Example]:
         current.cmd_lines = sections.get("cmd", [])
         current.stdout_lines = sections.get("stdout", [])
         current.stderr_lines = sections.get("stderr", [])
+        current.code_lines = sections.get("code", [])
         current.cmd = _normalize_block(sections.get("cmd", []), block_prefix, content_indent)
         current.config = _parse_cfg_block(sections.get("cfg", []))
         current.stdout = _normalize_block(sections.get("stdout", []), block_prefix, content_indent)
         current.stderr = _normalize_block(sections.get("stderr", []), block_prefix, content_indent)
+        current.code = _normalize_block(sections.get("code", []), block_prefix, content_indent)
         examples.append(current)
 
     return examples

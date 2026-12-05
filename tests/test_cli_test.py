@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
+from cli_test import cli as cli_module
 from cli_test.cli import main
-from cli_test.config import Config
+from cli_test.config import Config, default_config, merge_config
 from cli_test.parser import parse_file
 from cli_test.runner import run_example
 
@@ -76,6 +77,53 @@ def test_apply_override_accepts_underscore_key(tmp_path):
     cfg = Config().apply_override({"run_dir": str(tmp_path)})
 
     assert cfg.run_dir == str(tmp_path)
+
+
+def test_parse_code_marker(tmp_path):
+    path = tmp_path / "sample.txt"
+    path.write_text(
+        """cli-test-cmd
+python -c "import sys; sys.exit(3)"
+cli-test-ret
+3
+cli-test-end
+""",
+        encoding="utf-8",
+    )
+
+    examples = parse_file(path)
+
+    assert len(examples) == 1
+    assert examples[0].code == "3"
+
+
+def _cli_run_example(tmp_path, text):
+    path = tmp_path / "sample.txt"
+    path.write_text(text, encoding="utf-8")
+    examples = parse_file(path)
+    return cli_module.run_example(examples[0], default_config())
+
+
+def test_return_code_defaults_to_zero(tmp_path):
+    result = _cli_run_example(
+        tmp_path,
+        'cli-test-cmd\npython -c "import sys; sys.exit(1)"\ncli-test-end\n',
+    )
+
+    assert result["ok"] is False
+    stream, expected, actual, _ = result["failed"]
+    assert stream == "returncode"
+    assert expected == b"0"
+    assert actual == b"1"
+
+
+def test_return_code_marker_accepts_matching_code(tmp_path):
+    result = _cli_run_example(
+        tmp_path,
+        'cli-test-cmd\npython -c "import sys; sys.exit(3)"\ncli-test-ret\n3\ncli-test-end\n',
+    )
+
+    assert result["ok"] is True
 
 
 def _get_file_based_test_cases():

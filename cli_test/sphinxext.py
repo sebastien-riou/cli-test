@@ -20,6 +20,8 @@ Directive options:
 
 ``stderr``
     Expected output on ``stderr``. Tested but not rendered.
+``ret``
+    Expected return code. Defaults to 0 when not given.
 ``cfg``
     Per-example cli-test settings, one ``key=value`` per line. Lines are
     continued by indenting them under the option::
@@ -82,6 +84,7 @@ def _execute(env: Any, record: Dict[str, Any], index: int) -> Dict[str, Any]:
         cmd=record["cmd"],
         stdout=record["stdout"],
         stderr=record["stderr"],
+        code=record.get("code", ""),
         config=record["config"],
         path=Path(record["source"]),
         index=index,
@@ -154,6 +157,7 @@ class CliTestDirective(SphinxDirective):
     option_spec = {
         "stderr": directives.unchanged_required,
         "cfg": directives.unchanged_required,
+        "ret": directives.unchanged_required,
         "hide-output": directives.flag,
     }
 
@@ -161,6 +165,12 @@ class CliTestDirective(SphinxDirective):
         cmd = self.arguments[0].strip()
         stdout = "\n".join(self.content)
         stderr = self.options.get("stderr", "")
+        code_text = self.options.get("ret", "")
+        if code_text:
+            try:
+                int(code_text)
+            except ValueError:
+                raise ValueError(f"invalid ret option: {code_text!r} (expected an integer)")
         cfg_lines = self.options.get("cfg", "").splitlines()
         config = _parse_cfg_block(cfg_lines) if cfg_lines else {}
         source, line = self.state_machine.get_source_and_line(self.lineno)
@@ -170,6 +180,7 @@ class CliTestDirective(SphinxDirective):
                 "cmd": cmd,
                 "stdout": stdout,
                 "stderr": stderr,
+                "code": code_text,
                 "config": config,
                 "source": source,
                 "line": line,

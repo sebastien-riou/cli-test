@@ -34,6 +34,9 @@ It looks for the following markers:
 - `cli-test-err`: It is optional.
   - that marker should be followed by a new line and the expected output on `stderr`. 
   - alternatively that marker can be followed by the name of a file containing the expected content.
+- `cli-test-ret`: It is optional.
+  - that marker should be followed by a new line and the expected return code (an integer).
+  - when it is not provided, the return code must be 0, otherwise the example fails.
 - `cli-test-end`: that marker marks the end of the previous section. 
 
 By default, the following applies:
@@ -84,6 +87,7 @@ A source file is scanned for examples defined by markers:
 - `cli-test-cfg`: optional; configures the current example. It contains one override per line.
 - `cli-test-out`: expected output on `stdout`.
 - `cli-test-err`: optional; expected output on `stderr`.
+- `cli-test-ret`: optional; expected return code (an integer). When absent, the return code must be 0.
 - `cli-test-end`: closes the current example.
 
 The scanner is line-based. A marker is recognized only when its exact text is found in the current section with the configured prefix, and it is case-sensitive.
@@ -120,6 +124,8 @@ The command string is tokenized using the platform's standard shell-splitting ru
 The resulting argument vector is passed to `subprocess.run` without invoking a shell, so shell features such as pipes, redirections, `&&`, and `||` are not interpreted by `cli-test` itself.
 
 The program is run in the example's working directory, inherits the environment unless overridden, and is killed after the configured timeout expires.
+
+The return code is checked after execution: it must be 0 unless a `cli-test-ret` marker says otherwise.
 
 A timeout is treated as a fatal error and counted separately from normal mismatches.
 
@@ -165,7 +171,7 @@ After executing all examples of a file, `cli-test` reports:
 - how many failed
 - for each failure, a detailed diagnostic including:
   - the example index and file location (line number and column of the first mismatch byte position)
-  - whether the mismatch was on `stdout` or `stderr`
+  - whether the mismatch was on `stdout` or `stderr`, a return code mismatch, or a timeout
   - the first mismatching byte position and both expected/actual byte values
   - the full actual output
 
@@ -213,6 +219,7 @@ Then write examples like this:
 Options:
 
 - `stderr`: expected output on `stderr` (tested but not rendered)
+- `ret`: expected return code (default 0)
 - `cfg`: per-example overrides, one `key=value` per line, continuation lines indented
 - `hide-output`: render only the command line
 

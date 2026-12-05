@@ -1,0 +1,5 @@
+cli-test-cmd
+python -c "import sys; sys.exit(3)"
+cli-test-ret
+3
+cli-test-end
