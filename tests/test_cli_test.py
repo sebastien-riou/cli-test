@@ -148,6 +148,12 @@ def test_return_code_marker_accepts_matching_code(tmp_path):
     assert result["ok"] is True
 
 
+def test_examples_demo_md():
+    path = Path(__file__).resolve().parent.parent / "examples" / "demo.md"
+
+    assert cli_module.main([str(path)]) == 0
+
+
 def _get_file_based_test_cases():
     """Discover all test cases from inputs/outputs directories."""
     inputs_dir = Path(__file__).parent / "inputs"

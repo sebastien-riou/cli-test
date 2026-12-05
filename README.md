@@ -186,6 +186,9 @@ If `seq=1`, examples run sequentially. If `seq=0`, they may run concurrently.
 ## Quick start
 
 A minimal demo file is available at [examples/demo.txt](examples/demo.txt).
+A Markdown variant showing how examples can be embedded in documentation
+(both visible in fenced blocks and hidden in HTML comments) is available at
+[examples/demo.md](examples/demo.md).
 
 Run it directly with:
 
