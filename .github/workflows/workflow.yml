@@ -18,7 +18,7 @@ jobs:
           python-version: "3.12"
       - name: Run tests
         run: |
-          python -m pip install --upgrade pip pytest sphinx
+          python -m pip install --upgrade pip pytest sphinx sphinx-rtd-theme
           PYTHONPATH=. python -m pytest
       - name: Build sdist and wheel
         run: |
