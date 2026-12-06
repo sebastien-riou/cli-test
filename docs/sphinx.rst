@@ -6,6 +6,34 @@ a command once: a directive renders a clean console block in the
 documentation (no ``cli-test-`` markers are visible) and registers the
 example so it is executed when the docs are built.
 
+Installation
+------------
+
+The directive and the builder ship inside the ``cli-test`` package, so the
+package must be installed in the same Python environment as Sphinx. The
+easiest way is to install both together from PyPI (project
+``doc-cli-test``):
+
+.. code-block:: text
+
+    pip install doc-cli-test sphinx
+
+If you build the documentation from a checkout of this repository without
+installing the package, put the repository root on ``sys.path`` in
+``conf.py`` instead (this is what this project's own ``docs/conf.py``
+does):
+
+.. code-block:: python
+
+    import os
+    import sys
+
+    sys.path.insert(0, os.path.abspath(".."))
+
+Read the Docs users do not need either step: the repository's
+``.readthedocs.yaml`` already installs the package together with Sphinx
+before the build.
+
 Enable it in ``conf.py``::
 
     extensions = ["cli_test.sphinxext"]
