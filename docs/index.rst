@@ -3,6 +3,9 @@ cli-test
 
 Test CLI programs as you document them (doctest for CLI).
 
+Project home on `GitHub <https://github.com/sebastien-riou/cli-test>`_;
+releases on `PyPI <https://pypi.org/project/doc-cli-test/>`_.
+
 cli-test checks examples embedded within text files. The documentation is
 split across the following pages:
 

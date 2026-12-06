@@ -18,3 +18,8 @@ extensions = ["cli_test.sphinxext"]
 
 exclude_patterns = ["_build"]
 html_theme = "sphinx_rtd_theme"
+
+rst_epilog = (
+    "`Project home on GitHub <https://github.com/sebastien-riou/cli-test>`_"
+    " | Releases on `PyPI <https://pypi.org/project/doc-cli-test/>`_"
+)
