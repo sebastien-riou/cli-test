@@ -4,7 +4,8 @@ import os
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional
 
-# special tag: disabling it skips every example
+# special tag: disabling it skips every tagged example (untagged examples
+# are not affected)
 ALL_TAG = "all"
 
 
@@ -13,7 +14,10 @@ def tags_disabled(example_tags: Iterable[str], disabled: Iterable[str]) -> bool:
     disabled_set = set(disabled)
     if not disabled_set:
         return False
-    return bool(disabled_set & (set(example_tags) | {ALL_TAG}))
+    tags = set(example_tags)
+    if disabled_set & tags:
+        return True
+    return ALL_TAG in disabled_set and bool(tags)
 
 
 @dataclass

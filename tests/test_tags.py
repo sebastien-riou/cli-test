@@ -35,7 +35,7 @@ def test_coerce_tag_list_rejects_invalid_names():
 
 
 def test_tags_disabled_semantics():
-    assert tags_disabled([], [ALL_TAG]) is True
+    assert tags_disabled([], [ALL_TAG]) is False
     assert tags_disabled(["hardware"], [ALL_TAG]) is True
     assert tags_disabled(["hardware"], ["hardware"]) is True
     assert tags_disabled([], ["hardware"]) is False
@@ -79,17 +79,19 @@ def test_disabled_tag_with_comma_list(tmp_path, capsys):
     assert "0 failed, 1 skipped" in out
 
 
-def test_disable_tag_all_skips_every_example(tmp_path, capsys):
+def test_disable_tag_all_skips_every_tagged_example(tmp_path, capsys):
     path = tmp_path / "sample.txt"
     path.write_text(
         "cli-test-cmd\n"
         "python -c \"import sys; sys.exit(1)\"\n"
+        "cli-test-cfg\n"
+        "    tags=hardware\n"
         "cli-test-end\n"
         "\n"
         "cli-test-cmd\n"
         "python -c \"import sys; sys.exit(1)\"\n"
         "cli-test-cfg\n"
-        "    tags=hardware\n"
+        "    tags=usb\n"
         "cli-test-end\n",
         encoding="utf-8",
     )
@@ -99,6 +101,28 @@ def test_disable_tag_all_skips_every_example(tmp_path, capsys):
     out = capsys.readouterr().out
     assert code == 0
     assert "2 examples, 0 passed, 0 timeout, 0 failed, 2 skipped" in out
+
+
+def test_disable_tag_all_keeps_untagged_example_running(tmp_path, capsys):
+    path = tmp_path / "sample.txt"
+    path.write_text(
+        "cli-test-cmd\n"
+        "python -c \"import sys; sys.exit(1)\"\n"
+        "cli-test-cfg\n"
+        "    tags=hardware\n"
+        "cli-test-end\n"
+        "\n"
+        "cli-test-cmd\n"
+        "python -c \"import sys; sys.exit(1)\"\n"
+        "cli-test-end\n",
+        encoding="utf-8",
+    )
+
+    code = main(["--disable-tag", "all", str(path)])
+
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "2 examples, 0 passed, 0 timeout, 1 failed, 1 skipped" in out
 
 
 def test_tagged_example_runs_when_tag_enabled(tmp_path, capsys):

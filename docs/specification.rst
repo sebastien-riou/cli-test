@@ -57,8 +57,9 @@ tags are enabled and every example runs. Passing ``--disable-tag NAME``
 (repeatable, commas accepted) on the command line disables a tag; an
 example is executed only when none of its tags is disabled.
 
-The special tag ``all`` matches every example: ``--disable-tag all``
-skips all of them.
+The special tag ``all`` matches every tagged example: ``--disable-tag
+all`` skips all examples that carry at least one tag. An example without
+any tag is always executed.
 
 Skipped examples are invisible except in the summary count: they are not
 executed, produce no per-example output, and never affect the exit code.

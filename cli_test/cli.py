@@ -228,7 +228,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="append",
         default=[],
         dest="disable_tag",
-        help="disable a tag; examples carrying it are skipped (special tag 'all' matches every example)",
+        help="disable a tag; examples carrying it are skipped (special tag 'all' matches every tagged example)",
     )
     args = parser.parse_args(argv)
 

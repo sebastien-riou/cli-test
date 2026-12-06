@@ -38,7 +38,7 @@ Directive options:
     One or more tags (comma or space separated). The example is executed
     only when none of its tags is disabled via the
     ``cli_test_disabled_tags`` conf.py value. The special tag ``all``
-    matches every example.
+    matches every tagged example.
 ``hide-output``
     Flag. Render only the command line, not the expected output or the
     annotations.
