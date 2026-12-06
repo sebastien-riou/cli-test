@@ -70,8 +70,18 @@ them.
 See :doc:`index` for the concept and :doc:`specification` for the exact
 behavior of the markers.
 
+Each example below shows its reStructuredText source first, then the
+rendered result. Every rendered example is live: it is executed on the
+docs build.
+
 Basic example
 -------------
+
+.. code-block:: rst
+
+   .. cli-test:: python -c "print(2 + 2)"
+
+      4
 
 .. cli-test:: python -c "print(2 + 2)"
 
@@ -82,6 +92,13 @@ Expected stderr
 
 The ``stderr`` option is tested and rendered below the expected output,
 prefixed by a ``[stderr]`` line.
+
+.. code-block:: rst
+
+   .. cli-test:: python -c "import sys; sys.stdout.write('out'); sys.stderr.write('err')"
+      :stderr: err
+
+      out
 
 .. cli-test:: python -c "import sys; sys.stdout.write('out'); sys.stderr.write('err')"
    :stderr: err
@@ -94,6 +111,11 @@ Return code
 With the ``ret`` option the expected return code is checked and rendered as
 an exit code annotation, in decimal and hexadecimal.
 
+.. code-block:: rst
+
+   .. cli-test:: python -c "import sys; sys.exit(2)"
+      :ret: 2
+
 .. cli-test:: python -c "import sys; sys.exit(2)"
    :ret: 2
 
@@ -102,6 +124,13 @@ Per-example settings
 
 The ``cfg`` option overrides settings for one example, one ``key=value`` per
 line.
+
+.. code-block:: rst
+
+   .. cli-test:: python -c "print('done')"
+      :cfg: timeout=10s
+
+      done
 
 .. cli-test:: python -c "print('done')"
    :cfg: timeout=10s
@@ -114,6 +143,11 @@ Hiding the output
 With the ``hide-output`` flag only the command is rendered; the command still
 runs and passes as long as it exits before the timeout.
 
+.. code-block:: rst
+
+   .. cli-test:: python --version
+      :hide-output:
+
 .. cli-test:: python --version
    :hide-output:
 
@@ -125,6 +159,20 @@ The documentation is itself tested with cli-test: the command below runs
 failing example, so the output includes a failure diagnostic and the exit
 code is 1. The ``ret`` option checks a specific return code; without it,
 the return code must be 0.
+
+.. code-block:: rst
+
+   .. cli-test:: python -m cli_test examples/demo.txt
+      :ret: 1
+      :cfg: run-dir=..
+            env=PYTHONPATH=.
+            seq=1
+
+      FAIL: examples/demo.txt example 3 stdout
+        mismatch at line 16, column 6
+        expected: b'this fails'
+        actual:   b'this is expected to fail'
+      1 files, 3 examples, 2 passed, 0 timeout, 1 failed, 0 skipped
 
 .. cli-test:: python -m cli_test examples/demo.txt
    :ret: 1
