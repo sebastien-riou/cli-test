@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 
 
 from .compare import default_compare, load_compare
-from .config import Config, default_config, merge_config
+from .config import Config, default_config, merge_config, tags_disabled
 from .parser import parse_file
 
 
@@ -201,6 +201,12 @@ def run_example(example, cfg: Config) -> Dict[str, Any]:
         _run_setup(cfg.cleanup, cwd=cwd, env=env)
 
 
+def _base_env(cfg: Config) -> Dict[str, str]:
+    env = os.environ.copy()
+    env.update(cfg.env)
+    return env
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(prog="cli-test")
     parser.add_argument("paths", nargs="+", help="files or directories to scan")
@@ -217,6 +223,13 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--global-setup")
     parser.add_argument("--global-cleanup")
     parser.add_argument("--cmp")
+    parser.add_argument(
+        "--disable-tag",
+        action="append",
+        default=[],
+        dest="disable_tag",
+        help="disable a tag; examples carrying it are skipped (special tag 'all' matches every example)",
+    )
     args = parser.parse_args(argv)
 
     base_cfg = default_config()
@@ -240,34 +253,50 @@ def main(argv: Optional[List[str]] = None) -> int:
         base_cfg.env[key] = value
 
     files = _collect_files(args.paths)
+    disabled_tags = {
+        name for item in args.disable_tag for name in item.replace(",", " ").split()
+    }
     total_examples = 0
     passed = 0
     timed_out = 0
     failed = 0
+    skipped = 0
 
     for path in files:
         examples = parse_file(path)
-        for example in examples:
-            total_examples += 1
-            cfg = merge_config(base_cfg, example.config)
-            result = run_example(example, cfg)
-            if result["ok"]:
-                passed += 1
-            elif result.get("timeout"):
-                timed_out += 1
-            else:
-                failed += 1
-                stream, expected, actual, location = result["failed"]
-                print(f"FAIL: {path} example {example.index} {stream}")
-                if stream == "returncode":
-                    print(f"  expected return code: {expected.decode()}")
-                    print(f"  actual return code:   {actual.decode()}")
+        if not examples:
+            continue
+        _run_setup(base_cfg.global_setup, cwd=base_cfg.run_dir, env=_base_env(base_cfg))
+        try:
+            for example in examples:
+                total_examples += 1
+                cfg = merge_config(base_cfg, example.config)
+                if tags_disabled(cfg.tags, disabled_tags):
+                    skipped += 1
+                    continue
+                result = run_example(example, cfg)
+                if result["ok"]:
+                    passed += 1
+                elif result.get("timeout"):
+                    timed_out += 1
                 else:
-                    print(f"  mismatch at line {location['line']}, column {location['column']}")
-                    print(f"  expected: {expected!r}")
-                    print(f"  actual:   {actual!r}")
+                    failed += 1
+                    stream, expected, actual, location = result["failed"]
+                    print(f"FAIL: {path} example {example.index} {stream}")
+                    if stream == "returncode":
+                        print(f"  expected return code: {expected.decode()}")
+                        print(f"  actual return code:   {actual.decode()}")
+                    else:
+                        print(f"  mismatch at line {location['line']}, column {location['column']}")
+                        print(f"  expected: {expected!r}")
+                        print(f"  actual:   {actual!r}")
+        finally:
+            _run_setup(base_cfg.global_cleanup, cwd=base_cfg.run_dir, env=_base_env(base_cfg))
 
-    print(f"{len(files)} files, {total_examples} examples, {passed} passed, {timed_out} timeout, {failed} failed")
+    print(
+        f"{len(files)} files, {total_examples} examples, {passed} passed, "
+        f"{timed_out} timeout, {failed} failed, {skipped} skipped"
+    )
     return 0 if failed == 0 and timed_out == 0 else 1
 
 

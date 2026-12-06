@@ -34,6 +34,11 @@ Directive options:
                  seq=1
 
            expected output
+``tags``
+    One or more tags (comma or space separated). The example is executed
+    only when none of its tags is disabled via the
+    ``cli_test_disabled_tags`` conf.py value. The special tag ``all``
+    matches every example.
 ``hide-output``
     Flag. Render only the command line, not the expected output or the
     annotations.
@@ -71,7 +76,7 @@ from sphinx.util import logging
 from sphinx.util.docutils import SphinxDirective
 
 from .cli import run_example
-from .config import default_config, merge_config
+from .config import _coerce_tag_list, default_config, merge_config, tags_disabled
 from .parser import Example, _parse_cfg_block
 
 logger = logging.getLogger(__name__)
@@ -114,6 +119,12 @@ def _execute(env: Any, record: Dict[str, Any], index: int) -> Dict[str, Any]:
             "error": str(err),
             "example": example,
         }
+
+
+def _example_skipped(record: Dict[str, Any], disabled: set) -> bool:
+    if not disabled:
+        return False
+    return tags_disabled(_coerce_tag_list(record["config"].get("tags", "")), disabled)
 
 
 def _report_failure(
@@ -162,6 +173,7 @@ class CliTestDirective(SphinxDirective):
         "stderr": directives.unchanged_required,
         "cfg": directives.unchanged_required,
         "ret": directives.unchanged_required,
+        "tags": directives.unchanged_required,
         "hide-output": directives.flag,
     }
 
@@ -177,6 +189,9 @@ class CliTestDirective(SphinxDirective):
                 raise ValueError(f"invalid ret option: {code_text!r} (expected an integer)")
         cfg_lines = self.options.get("cfg", "").splitlines()
         config = _parse_cfg_block(cfg_lines) if cfg_lines else {}
+        tag_text = self.options.get("tags", "")
+        if tag_text:
+            config["tags"] = tag_text
         source, line = self.state_machine.get_source_and_line(self.lineno)
 
         _env_data(self.env).setdefault(self.env.docname, []).append(
@@ -214,6 +229,7 @@ class CliTestBuilder(Builder):
     def init(self) -> None:
         self.passed = 0
         self.failed = 0
+        self.skipped = 0
 
     def get_outdated_docs(self) -> List[str]:
         return list(self.env.all_docs.keys())
@@ -225,7 +241,11 @@ class CliTestBuilder(Builder):
         pass
 
     def write_doc(self, docname: str, doctree: nodes.document) -> None:
+        disabled = set(getattr(self.env.config, "cli_test_disabled_tags", None) or [])
         for index, record in enumerate(_env_data(self.env).get(docname, []), start=1):
+            if _example_skipped(record, disabled):
+                self.skipped += 1
+                continue
             result = _execute(self.env, record, index)
             if result["ok"]:
                 self.passed += 1
@@ -235,10 +255,11 @@ class CliTestBuilder(Builder):
 
     def finish(self) -> None:
         logger.info(
-            "cli-test: %d example(s), %d passed, %d failed",
-            self.passed + self.failed,
+            "cli-test: %d example(s), %d passed, %d failed, %d skipped",
+            self.passed + self.failed + self.skipped,
             self.passed,
             self.failed,
+            self.skipped,
         )
 
 
@@ -259,9 +280,13 @@ def _check_on_build(app: Sphinx, exception: Exception | None) -> None:
         return
     if not app.config.cli_test_check_on_build:
         return
-    passed = failed = 0
+    disabled = set(getattr(app.config, "cli_test_disabled_tags", None) or [])
+    passed = failed = skipped = 0
     for docname, records in _env_data(app.env).items():
         for index, record in enumerate(records, start=1):
+            if _example_skipped(record, disabled):
+                skipped += 1
+                continue
             result = _execute(app.env, record, index)
             if result["ok"]:
                 passed += 1
@@ -269,10 +294,11 @@ def _check_on_build(app: Sphinx, exception: Exception | None) -> None:
                 failed += 1
                 _report_failure(docname, record, index, result)
     logger.info(
-        "cli-test: %d example(s), %d passed, %d failed",
-        passed + failed,
+        "cli-test: %d example(s), %d passed, %d failed, %d skipped",
+        passed + failed + skipped,
         passed,
         failed,
+        skipped,
     )
     if failed:
         app.statuscode = 1
@@ -282,6 +308,7 @@ def setup(app: Sphinx) -> Dict[str, Any]:
     app.add_directive("cli-test", CliTestDirective, override=True)
     app.add_builder(CliTestBuilder)
     app.add_config_value("cli_test_check_on_build", True, "env", bool)
+    app.add_config_value("cli_test_disabled_tags", [], "env", (list, tuple))
     app.connect("env-purge-doc", _purge_doc)
     app.connect("build-finished", _check_on_build)
     return {

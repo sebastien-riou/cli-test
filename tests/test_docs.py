@@ -66,6 +66,35 @@ def test_missing_command_is_a_normal_failure(tmp_path):
     assert "command not found" in warnings.getvalue()
 
 
+def test_tags_skip_examples_and_rendering_remains(tmp_path):
+    srcdir = _skeleton_project(tmp_path)
+    (srcdir / "conf.py").write_text(
+        "import sys\n"
+        "sys.path.insert(0, %r)\n"
+        "extensions = ['cli_test.sphinxext']\n"
+        "project = 'demo'\n"
+        "cli_test_disabled_tags = ['hardware']\n" % str(REPO),
+        encoding="utf-8",
+    )
+    (srcdir / "index.rst").write_text(
+        "demo\n"
+        "====\n"
+        "\n"
+        '.. cli-test:: python -c "print(1)"\n'
+        "   :tags: hardware\n"
+        "\n"
+        "   1\n",
+        encoding="utf-8",
+    )
+
+    app, warnings = _build("html", srcdir, tmp_path)
+
+    assert app.statuscode == 0, warnings.getvalue()
+    assert app.env.config.cli_test_disabled_tags == ["hardware"]
+    html = (tmp_path / "out" / "index.html").read_text(encoding="utf-8")
+    assert "print(1)" in html
+
+
 def test_stderr_and_ret_are_rendered(tmp_path):
     srcdir = _skeleton_project(tmp_path)
     (srcdir / "index.rst").write_text(

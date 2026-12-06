@@ -4,6 +4,17 @@ import os
 from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional
 
+# special tag: disabling it skips every example
+ALL_TAG = "all"
+
+
+def tags_disabled(example_tags: Iterable[str], disabled: Iterable[str]) -> bool:
+    """True when the example must be skipped given the disabled tag set."""
+    disabled_set = set(disabled)
+    if not disabled_set:
+        return False
+    return bool(disabled_set & (set(example_tags) | {ALL_TAG}))
+
 
 @dataclass
 class Config:
@@ -20,6 +31,7 @@ class Config:
     reuse: int = 0
     prefix: str = "cli-test-"
     hexdump: int = 0
+    tags: List[str] = field(default_factory=list)
 
     def apply_override(self, overrides: Dict[str, object]) -> "Config":
         merged = Config(**self.__dict__)
@@ -35,9 +47,22 @@ class Config:
                 setattr(merged, key, _coerce_env(value))
             elif key in {"run_dir", "setup", "global_setup", "cleanup", "global_cleanup", "cmp", "prefix"}:
                 setattr(merged, key, value)
+            elif key == "tags":
+                setattr(merged, key, _coerce_tag_list(value))
             else:
                 setattr(merged, key, value)
         return merged
+
+
+def _coerce_tag_list(value: object) -> List[str]:
+    if isinstance(value, (list, tuple)):
+        names = [str(item) for item in value]
+    else:
+        names = str(value).replace(",", " ").split()
+    for name in names:
+        if not name or "," in name or name.split() != [name]:
+            raise ValueError(f"Invalid tag name: {name!r}")
+    return names
 
 
 def _coerce_int(value: object) -> int:

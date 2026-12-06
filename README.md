@@ -103,6 +103,7 @@ Options:
 - `stderr`: expected output on `stderr` (tested and rendered below the output, under a `[stderr]` line)
 - `ret`: expected return code (default 0); when given, rendered as an `[exit code: N (0xN)]` annotation in decimal and hexadecimal
 - `cfg`: per-example overrides, one `key=value` per line, continuation lines indented
+- `tags`: one or more tags; the example runs only when none of its tags is disabled (see `--disable-tag`)
 - `hide-output`: render only the command line
 
 The examples are checked on every build, including a plain `make html`:

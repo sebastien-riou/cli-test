@@ -42,9 +42,30 @@ Supported keys include:
 - ``hexdump``: ``0`` or ``1``
 - ``cmp``: Python script path containing a ``compare(expected, actual)``
   function
+- ``tags``: comma or space separated tag names attached to the example
 
 Per-example values override the global defaults for that specific example
 only.
+
+Tags
+~~~~
+
+Each example can carry zero or more tags, declared with the ``tags``
+config key (or the ``tags`` anchor option in Markdown and AsciiDoc
+transcripts, or the ``tags`` directive option in Sphinx). By default all
+tags are enabled and every example runs. Passing ``--disable-tag NAME``
+(repeatable, commas accepted) on the command line disables a tag; an
+example is executed only when none of its tags is disabled.
+
+The special tag ``all`` matches every example: ``--disable-tag all``
+skips all of them.
+
+Skipped examples are invisible except in the summary count: they are not
+executed, produce no per-example output, and never affect the exit code.
+The global setup and cleanup hooks of a file always run, even when every
+example in it is skipped. This is meant for examples that require
+specific hardware or environments which may not be available everywhere
+(for example in CI).
 
 Command execution
 -----------------

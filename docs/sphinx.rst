@@ -46,6 +46,11 @@ Options:
   ``[exit code: N (0xN)]`` annotation in decimal and hexadecimal
 - ``cfg``: per-example overrides, one ``key=value`` per line, continuation
   lines indented
+- ``tags``: one or more tags (comma or space separated). The example is
+  executed only when none of its tags is disabled; see :doc:`specification`.
+  Tags can also be set per example with ``cfg`` (``tags=...``). Disable
+  tags for a whole docs build by listing them in the ``conf.py`` value
+  ``cli_test_disabled_tags`` (a list of strings)
 - ``hide-output``: render only the command line
 
 The examples are checked on every build, including a plain ``make html``:
@@ -131,4 +136,4 @@ the return code must be 0.
      mismatch at line 16, column 6
      expected: b'this fails'
      actual:   b'this is expected to fail'
-   1 files, 3 examples, 2 passed, 0 timeout, 1 failed
+   1 files, 3 examples, 2 passed, 0 timeout, 1 failed, 0 skipped

@@ -53,4 +53,4 @@ the six examples inside it must pass for the build to succeed.
          env=PYTHONPATH=.
          seq=1
 
-   1 files, 6 examples, 6 passed, 0 timeout, 0 failed
+   1 files, 6 examples, 6 passed, 0 timeout, 0 failed, 0 skipped
