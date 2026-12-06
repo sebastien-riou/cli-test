@@ -138,7 +138,7 @@ def run_example(example, cfg: Config) -> Dict[str, Any]:
             cwd=cwd,
             env=env,
             capture_output=True,
-            timeout=cfg.timeout,
+            timeout=cfg.timeout or None,
             text=False,
         )
         stdout = result.stdout

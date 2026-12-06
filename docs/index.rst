@@ -87,7 +87,7 @@ the default behavior:
 - ``path``: list of path to search the program.
 - ``env``: list of environment variables.
 - ``timeout``: custom value for timeout (human friendly notation, '10m'
-  means 10 minutes for example).
+  means 10 minutes for example). A timeout of 0 disables it.
 - ``setup``: execute a script before running each example.
 - ``global-setup``: execute a script before running the first example.
 - ``cleanup``: execute a script after running each example.

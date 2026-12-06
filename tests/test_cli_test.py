@@ -409,3 +409,49 @@ def test_file_based_test_cases(tmp_path, capsys, test_name, input_file, output_f
     # (We match line-by-line to be flexible with file paths)
     for expected_line in expected_output.strip().split("\n"):
         assert expected_line in captured, f"Expected line not found in output:\n  Expected: {expected_line}\n  Got: {captured}"
+
+
+def test_cfg_timeout_zero_disables_timeout(tmp_path, capsys):
+    path = tmp_path / "sample.txt"
+    path.write_text(
+        "cli-test-cmd\n"
+        "python -c \"import time; import sys; time.sleep(1.5); sys.stdout.write('done')\"\n"
+        "cli-test-cfg\n"
+        "    timeout=0\n"
+        "cli-test-out\n"
+        "done\n"
+        "cli-test-end\n",
+        encoding="utf-8",
+    )
+
+    code = main([str(path)])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "1 passed" in out
+
+
+def test_cli_timeout_zero_disables_timeout(tmp_path, capsys):
+    path = tmp_path / "sample.txt"
+    path.write_text(
+        "cli-test-cmd\n"
+        "python -c \"import time; import sys; time.sleep(1.5); sys.stdout.write('done')\"\n"
+        "cli-test-out\n"
+        "done\n"
+        "cli-test-end\n",
+        encoding="utf-8",
+    )
+
+    code = main(["--timeout", "0", str(path)])
+
+    out = capsys.readouterr().out
+    assert code == 0
+    assert "1 passed" in out
+
+
+def test_runner_timeout_zero_disables_timeout(tmp_path):
+    cmd = "python -c \"import time; import sys; time.sleep(0.5); sys.stdout.write(' he')\""
+    result = run_example(cmd, cwd=str(tmp_path), timeout=0)
+
+    assert result["ok"] is True
+    assert result["stdout"] == " he"

@@ -31,7 +31,8 @@ error. Duplicate keys in the same block are invalid.
 
 Supported keys include:
 
-- ``timeout``: duration string such as ``10s``, ``2m``, ``500ms``
+- ``timeout``: duration string such as ``10s``, ``2m``, ``500ms``;
+  ``0`` disables the timeout
 - ``run-dir``: path to the working directory for the example
 - ``path``: list of directories to search for executables
 - ``env``: list of ``NAME=value`` pairs
@@ -84,7 +85,8 @@ and ``||`` are not interpreted by ``cli-test`` itself.
 
 The program is run in the example's working directory, inherits the
 environment unless overridden, and is killed after the configured timeout
-expires.
+expires. A timeout of ``0`` disables the kill, which is useful for
+debugging.
 
 The return code is checked after execution: it must be 0 unless a
 ``cli-test-ret`` marker says otherwise.

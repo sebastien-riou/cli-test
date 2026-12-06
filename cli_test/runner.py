@@ -38,7 +38,7 @@ def run_example(command: str, cwd: str | None = None, timeout: int = 30, env: Di
         cwd=cwd,
         env=env,
         capture_output=True,
-        timeout=timeout,
+        timeout=timeout or None,
         text=True,
     )
 
