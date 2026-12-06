@@ -157,3 +157,4 @@ def test_builder_detects_mismatch(tmp_path):
     assert app.builder.failed == 1
     assert app.builder.passed == 0
     assert "cli-test example 1 mismatch on stdout" in warnings.getvalue()
+    assert app.statuscode == 1

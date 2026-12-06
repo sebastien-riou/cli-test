@@ -261,6 +261,8 @@ class CliTestBuilder(Builder):
             self.failed,
             self.skipped,
         )
+        if self.failed:
+            self.app.statuscode = 1
 
 
 def _purge_doc(app: Sphinx, env: Any, docname: str) -> None:
