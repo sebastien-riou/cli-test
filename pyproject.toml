@@ -3,7 +3,7 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
-name = "cli-test"
+name = "doc-cli-test"
 dynamic = ["version"]
 description = "Test CLI programs as you document them (doctest for CLI)"
 readme = "README.md"
