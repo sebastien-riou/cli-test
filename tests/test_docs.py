@@ -66,9 +66,43 @@ def test_missing_command_is_a_normal_failure(tmp_path):
     assert "command not found" in warnings.getvalue()
 
 
-def _mismatch_project(tmp_path: Path) -> Path:
+def test_stderr_and_ret_are_rendered(tmp_path):
+    srcdir = _skeleton_project(tmp_path)
+    (srcdir / "index.rst").write_text(
+        "demo\n"
+        "====\n"
+        "\n"
+        '.. cli-test:: python -c "import sys; sys.stdout.write(\'out\'); '
+        'sys.stderr.write(\'err\'); sys.exit(2)"\n'
+        "   :stderr: err\n"
+        "   :ret: 2\n"
+        "\n"
+        "   out\n",
+        encoding="utf-8",
+    )
+
+    _build("html", srcdir, tmp_path)
+
+    html = (tmp_path / "out" / "index.html").read_text(encoding="utf-8")
+    assert "[stderr]" in html
+    assert "[exit code: 2 (0x2)]" in html
+
+
+def _skeleton_project(tmp_path: Path) -> Path:
     srcdir = tmp_path / "project"
     srcdir.mkdir()
+    (srcdir / "conf.py").write_text(
+        "import sys\n"
+        "sys.path.insert(0, %r)\n"
+        "extensions = ['cli_test.sphinxext']\n"
+        "project = 'demo'\n" % str(REPO),
+        encoding="utf-8",
+    )
+    return srcdir
+
+
+def _mismatch_project(tmp_path: Path) -> Path:
+    srcdir = _skeleton_project(tmp_path)
     (srcdir / "conf.py").write_text(
         "import sys\n"
         "sys.path.insert(0, %r)\n"

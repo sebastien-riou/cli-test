@@ -19,9 +19,12 @@ Usage::
 Directive options:
 
 ``stderr``
-    Expected output on ``stderr``. Tested but not rendered.
+    Expected output on ``stderr``. Tested and rendered below the expected
+    output, prefixed by a ``[stderr]`` line.
 ``ret``
-    Expected return code. Defaults to 0 when not given.
+    Expected return code. Defaults to 0 when not given. When given, it is
+    rendered as an ``[exit code: N (0xN)]`` annotation in decimal and
+    hexadecimal.
 ``cfg``
     Per-example cli-test settings, one ``key=value`` per line. Lines are
     continued by indenting them under the option::
@@ -32,7 +35,8 @@ Directive options:
 
            expected output
 ``hide-output``
-    Flag. Render only the command line, not the expected output.
+    Flag. Render only the command line, not the expected output or the
+    annotations.
 
 Run the examples during the documentation build::
 
@@ -188,8 +192,14 @@ class CliTestDirective(SphinxDirective):
         )
 
         text = "$ " + cmd
-        if "hide-output" not in self.options and stdout:
-            text += "\n" + stdout
+        if "hide-output" not in self.options:
+            if stdout:
+                text += "\n" + stdout
+            if stderr:
+                text += "\n[stderr]\n" + stderr
+            if code_text:
+                code = int(code_text)
+                text += "\n[exit code: %d (0x%x)]" % (code, code)
         block = nodes.literal_block(text, text)
         block["language"] = "console"
         block["classes"].append("cli-test")

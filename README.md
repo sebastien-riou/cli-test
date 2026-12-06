@@ -95,8 +95,8 @@ Then write examples like this:
 
 Options:
 
-- `stderr`: expected output on `stderr` (tested but not rendered)
-- `ret`: expected return code (default 0)
+- `stderr`: expected output on `stderr` (tested and rendered below the output, under a `[stderr]` line)
+- `ret`: expected return code (default 0); when given, rendered as an `[exit code: N (0xN)]` annotation in decimal and hexadecimal
 - `cfg`: per-example overrides, one `key=value` per line, continuation lines indented
 - `hide-output`: render only the command line
 

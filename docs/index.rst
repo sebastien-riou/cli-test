@@ -24,15 +24,25 @@ Basic example
 Expected stderr
 ---------------
 
-The ``stderr`` option is tested but not rendered.
+The ``stderr`` option is tested and rendered below the expected output,
+prefixed by a ``[stderr]`` line.
 
 .. cli-test:: python -c "import sys; sys.stdout.write('out'); sys.stderr.write('err')"
    :stderr: err
 
    out
 
-Per-example settings
---------------------
+Return code
+-----------
+
+With the ``ret`` option the expected return code is checked and rendered as
+an exit code annotation, in decimal and hexadecimal.
+
+.. cli-test:: python -c "import sys; sys.exit(2)"
+   :ret: 2
+
+Dogfooding
+----------
 
 The ``cfg`` option overrides settings for one example, one ``key=value`` per
 line.
