@@ -1,4 +1,6 @@
 # cli-test
+[![Documentation Status](https://readthedocs.org/projects/cli-test/badge/?version=latest)](https://cli-test.readthedocs.io/?badge=latest)
+
 Test CLI programs as you document them (doctest for CLI)
 
 ## Quick start
