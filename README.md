@@ -3,6 +3,11 @@
 
 Test CLI programs as you document them (doctest for CLI)
 
+The full documentation is hosted on [Read the Docs](https://cli-test.readthedocs.io/):
+it covers the concept, the exact specification of the markers, the Sphinx
+integration, and the Markdown and AsciiDoc transcript formats, with live
+examples checked on every build.
+
 ## Quick start
 
 A minimal demo file is available at [examples/demo.txt](examples/demo.txt).

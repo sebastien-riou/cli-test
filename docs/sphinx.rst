@@ -34,8 +34,8 @@ it). Comparison is byte-for-byte like the CLI, except that trailing
 newlines are ignored on both sides, since directive content cannot express
 them.
 
-See :doc:`index` for the concept and the exact specification of the
-markers.
+See :doc:`index` for the concept and :doc:`specification` for the exact
+behavior of the markers.
 
 Basic example
 -------------
